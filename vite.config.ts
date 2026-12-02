@@ -1,17 +1,15 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, process.cwd());
-  return {
-    plugins: [react()],
-    define: {
-      "process.env": process.env,
-    },
-    server: {
-      host: true,
-    },
-    base: "./",
-  };
+export default defineConfig({
+  plugins: [react()],
+  base: "/",
+  server: {
+    host: true,
+    port: 5173,
+  },
+  build: {
+    outDir: "dist",
+    sourcemap: false,
+  },
 });
