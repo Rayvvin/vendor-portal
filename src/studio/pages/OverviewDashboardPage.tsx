@@ -103,24 +103,55 @@ export const OverviewDashboardPage: React.FC = () => {
 
       setHasUkBank(Boolean(bankRes.data && bankRes.data.length > 0));
 
-      // Hydrate order totals from line_item
+      // Hydrate order totals from payment, line_item (order_id or cart_id), and PayHelp metadata
       const rawOrders = (ordRes.data || []) as OrderRecord[];
       if (rawOrders.length > 0) {
         const orderIds = rawOrders.map((o) => o.id);
-        const { data: itemsData } = await supabase
-          .from("line_item")
-          .select("order_id, unit_price, quantity")
-          .in("order_id", orderIds);
+        const cartIds = Array.from(
+          new Set(
+            rawOrders
+              .map((o: any) => o.cart_id || o.metadata?.cart_id)
+              .filter(Boolean) as string[]
+          )
+        );
+        const [itemsRes, cartItemsRes, payRes] = await Promise.all([
+          supabase.from("line_item").select("order_id, unit_price, quantity").in("order_id", orderIds),
+          cartIds.length > 0
+            ? supabase.from("line_item").select("cart_id, unit_price, quantity").in("cart_id", cartIds)
+            : Promise.resolve({ data: [] }),
+          supabase.from("payment").select("order_id, amount").in("order_id", orderIds),
+        ]);
 
         const sums: Record<string, { amt: number; cnt: number }> = {};
-        (itemsData || []).forEach((li: any) => {
+        (itemsRes.data || []).forEach((li: any) => {
           if (!sums[li.order_id]) sums[li.order_id] = { amt: 0, cnt: 0 };
           sums[li.order_id].amt += Number(li.unit_price || 0) * Number(li.quantity || 1);
           sums[li.order_id].cnt += Number(li.quantity || 1);
         });
-        rawOrders.forEach((o) => {
-          o.total_amount = sums[o.id]?.amt || 0;
-          o.items_count = sums[o.id]?.cnt || 0;
+        const cartSums: Record<string, { amt: number; cnt: number }> = {};
+        (cartItemsRes.data || []).forEach((li: any) => {
+          if (!cartSums[li.cart_id]) cartSums[li.cart_id] = { amt: 0, cnt: 0 };
+          cartSums[li.cart_id].amt += Number(li.unit_price || 0) * Number(li.quantity || 1);
+          cartSums[li.cart_id].cnt += Number(li.quantity || 1);
+        });
+        const payMap: Record<string, number> = {};
+        (payRes.data || []).forEach((p: any) => {
+          if (p.order_id && Number(p.amount || 0) > 0 && !payMap[p.order_id]) {
+            payMap[p.order_id] = Number(p.amount);
+          }
+        });
+
+        rawOrders.forEach((o: any) => {
+          const cid = o.cart_id || o.metadata?.cart_id;
+          const liAmt = sums[o.id]?.amt || (cid ? cartSums[cid]?.amt || 0 : 0);
+          const metaGbpPence =
+            o.metadata?.amount_gbp != null
+              ? Math.round(Number(o.metadata.amount_gbp) * 100)
+              : o.metadata?.amount_usd != null
+              ? Math.round((Number(o.metadata.amount_usd) / 1.3) * 100)
+              : 0;
+          o.total_amount = payMap[o.id] || liAmt || metaGbpPence;
+          o.items_count = sums[o.id]?.cnt || (cid ? cartSums[cid]?.cnt || 0 : 0) || (o.total_amount > 0 ? 1 : 0);
         });
       }
       setOrders(rawOrders);

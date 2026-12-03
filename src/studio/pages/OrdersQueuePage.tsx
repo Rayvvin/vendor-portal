@@ -53,12 +53,23 @@ export const OrdersQueuePage: React.FC = () => {
 
       if (list.length > 0) {
         const oIds = list.map((o) => o.id);
+        const cIds = Array.from(
+          new Set(
+            list
+              .map((o: any) => o.cart_id || o.metadata?.cart_id)
+              .filter(Boolean) as string[]
+          )
+        );
         const addrIds = Array.from(
           new Set(list.map((o) => o.shipping_address_id).filter(Boolean) as string[])
         );
 
-        const [liRes, addrRes] = await Promise.all([
+        const [liRes, cartLiRes, payRes, addrRes] = await Promise.all([
           supabase.from("line_item").select("order_id, unit_price, quantity").in("order_id", oIds),
+          cIds.length > 0
+            ? supabase.from("line_item").select("cart_id, unit_price, quantity").in("cart_id", cIds)
+            : Promise.resolve({ data: [] }),
+          supabase.from("payment").select("order_id, cart_id, provider_id, amount").in("order_id", oIds),
           addrIds.length > 0
             ? supabase.from("address").select("id, city, postal_code").in("id", addrIds)
             : Promise.resolve({ data: [] }),
@@ -71,14 +82,37 @@ export const OrdersQueuePage: React.FC = () => {
           sums[li.order_id].cnt += Number(li.quantity || 1);
         });
 
+        const cartSums: Record<string, { amt: number; cnt: number }> = {};
+        (cartLiRes.data || []).forEach((li: any) => {
+          if (!cartSums[li.cart_id]) cartSums[li.cart_id] = { amt: 0, cnt: 0 };
+          cartSums[li.cart_id].amt += Number(li.unit_price || 0) * Number(li.quantity || 1);
+          cartSums[li.cart_id].cnt += Number(li.quantity || 1);
+        });
+
+        const payMap: Record<string, { amount: number; provider_id?: string }> = {};
+        (payRes.data || []).forEach((p: any) => {
+          if (p.order_id && !payMap[p.order_id]) {
+            payMap[p.order_id] = { amount: Number(p.amount || 0), provider_id: p.provider_id };
+          }
+        });
+
         const addrMap: Record<string, { city?: string; postal_code?: string }> = {};
         (addrRes.data || []).forEach((a: any) => {
           addrMap[a.id] = a;
         });
 
-        list.forEach((o) => {
-          o.total_amount = sums[o.id]?.amt || 0;
-          o.items_count = sums[o.id]?.cnt || 0;
+        list.forEach((o: any) => {
+          const cid = o.cart_id || o.metadata?.cart_id;
+          const payAmt = payMap[o.id]?.amount || 0;
+          const liAmt = sums[o.id]?.amt || (cid ? cartSums[cid]?.amt || 0 : 0);
+          const metaGbpPence =
+            o.metadata?.amount_gbp != null
+              ? Math.round(Number(o.metadata.amount_gbp) * 100)
+              : o.metadata?.amount_usd != null
+              ? Math.round((Number(o.metadata.amount_usd) / 1.3) * 100)
+              : 0;
+          o.total_amount = payAmt > 0 ? payAmt : liAmt > 0 ? liAmt : metaGbpPence;
+          o.items_count = sums[o.id]?.cnt || (cid ? cartSums[cid]?.cnt || 0 : 0) || (o.total_amount > 0 ? 1 : 0);
           if (o.shipping_address_id && addrMap[o.shipping_address_id]) {
             o.shipping_city = addrMap[o.shipping_address_id].city || null;
             o.shipping_postcode = addrMap[o.shipping_address_id].postal_code || null;
