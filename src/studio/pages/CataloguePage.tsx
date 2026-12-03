@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
+  ChevronDown,
   Edit3,
   Eye,
   EyeOff,
@@ -44,6 +45,7 @@ export const CataloguePage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"table" | "grid">("table");
   const [syncingChannels, setSyncingChannels] = useState(false);
+  const [expandedStockId, setExpandedStockId] = useState<string | null>(null);
 
   const loadCatalogue = useCallback(async () => {
     if (!identity?.storeId) {
@@ -191,20 +193,23 @@ export const CataloguePage: React.FC = () => {
   const handleAdjustStock = async (
     e: React.MouseEvent,
     p: ProductRecord,
-    delta: number
+    delta: number,
+    variantId?: string
   ) => {
     e.stopPropagation();
-    const firstVar = p.variants?.[0];
-    if (!firstVar) return;
-    const nextQty = Math.max(0, Number(firstVar.inventory_quantity || 0) + delta);
+    const targetVar = variantId
+      ? p.variants?.find((v) => v.id === variantId)
+      : p.variants?.[0];
+    if (!targetVar) return;
+    const nextQty = Math.max(0, Number(targetVar.inventory_quantity || 0) + delta);
     // Optimistic update
     setProducts((prev) =>
       prev.map((item) =>
         item.id === p.id
           ? {
               ...item,
-              variants: (item.variants || []).map((v, idx) =>
-                idx === 0 ? { ...v, inventory_quantity: nextQty } : v
+              variants: (item.variants || []).map((v) =>
+                v.id === targetVar.id ? { ...v, inventory_quantity: nextQty } : v
               ),
             }
           : item
@@ -213,7 +218,7 @@ export const CataloguePage: React.FC = () => {
     const { error } = await supabase
       .from("product_variant")
       .update({ inventory_quantity: nextQty, updated_at: new Date().toISOString() })
-      .eq("id", firstVar.id);
+      .eq("id", targetVar.id);
     if (error) {
       toast.error("Could not update stock");
       loadCatalogue();
@@ -509,11 +514,11 @@ export const CataloguePage: React.FC = () => {
                     onClick={(e) => e.stopPropagation()}
                   >
                     {(p.variants || []).length === 1 ? (
-                      <div className="inline-flex items-center rounded-lg border border-line bg-canvas">
+                      <div className="inline-flex items-center rounded-lg border border-line bg-canvas h-8">
                         <button
                           type="button"
                           onClick={(e) => handleAdjustStock(e, p, -1)}
-                          className="w-8 h-8 flex items-center justify-center text-muted-ink hover:text-ink"
+                          className="w-8 h-full flex items-center justify-center text-muted-ink hover:text-ink"
                           aria-label="Decrease stock"
                         >
                           <Minus className="w-3.5 h-3.5" />
@@ -529,21 +534,46 @@ export const CataloguePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={(e) => handleAdjustStock(e, p, 1)}
-                          className="w-8 h-8 flex items-center justify-center text-muted-ink hover:text-ink"
+                          className="w-8 h-full flex items-center justify-center text-muted-ink hover:text-ink"
                           aria-label="Increase stock"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    ) : (
-                      <span
-                        className={clsx(
-                          "tabular-money text-xs font-semibold",
-                          totalStock <= 5 ? "text-[#D96B27]" : "text-muted-ink"
-                        )}
+                    ) : (p.variants || []).length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedStockId((cur) => (cur === p.id ? null : p.id))
+                        }
+                        className="inline-flex items-center gap-2 rounded-lg border border-line bg-canvas h-8 px-2.5 hover:border-line-strong transition-colors"
                       >
-                        {totalStock} in stock · {(p.variants || []).length} packs
-                      </span>
+                        <span
+                          className={clsx(
+                            "tabular-money text-xs font-bold",
+                            totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                          )}
+                        >
+                          {totalStock}
+                        </span>
+                        <span className="text-[11px] text-muted-ink font-medium">
+                          {(p.variants || []).length} packs
+                        </span>
+                        <ChevronDown
+                          className={clsx(
+                            "w-3.5 h-3.5 text-muted-ink transition-transform",
+                            expandedStockId === p.id && "rotate-180"
+                          )}
+                        />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line bg-canvas h-8 px-2.5 text-[11px] font-semibold text-muted-ink hover:text-ink"
+                      >
+                        0 · Add pack
+                      </button>
                     )}
 
                     <div className="inline-flex items-center gap-1.5">
@@ -577,6 +607,53 @@ export const CataloguePage: React.FC = () => {
                       </button>
                     </div>
                   </div>
+
+                  {expandedStockId === p.id && (p.variants || []).length > 1 && (
+                    <div
+                      className="pt-2.5 border-t border-line space-y-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {(p.variants || []).map((v) => {
+                        const qty = Number(v.inventory_quantity || 0);
+                        return (
+                          <div
+                            key={v.id}
+                            className="flex items-center justify-between gap-2 bg-canvas/80 rounded-lg px-2.5 py-1.5"
+                          >
+                            <span className="text-xs font-medium text-ink truncate">
+                              {v.title || "Standard Pack"}
+                            </span>
+                            <div className="inline-flex items-center rounded-md border border-line bg-surface h-7 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => handleAdjustStock(e, p, -1, v.id)}
+                                className="w-7 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                aria-label={`Decrease ${v.title} stock`}
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span
+                                className={clsx(
+                                  "tabular-money text-xs font-bold px-2 min-w-[32px] text-center",
+                                  qty <= 5 ? "text-[#D96B27]" : "text-ink"
+                                )}
+                              >
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => handleAdjustStock(e, p, 1, v.id)}
+                                className="w-7 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                aria-label={`Increase ${v.title} stock`}
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -601,129 +678,215 @@ export const CataloguePage: React.FC = () => {
                     const pr = getPrimaryPrice(p);
                     const totalStock = getTotalStock(p);
                     const storage = p.metadata?.storage_type;
+                    const variantList = p.variants || [];
+                    const isStockExpanded = expandedStockId === p.id && variantList.length > 1;
                     return (
-                      <tr
-                        key={p.id}
-                        onClick={() => navigate(`/studio/catalogue/${p.id}`)}
-                        className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
-                      >
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3 min-w-[220px]">
-                            <SafePhoto
-                              src={p.thumbnail}
-                              alt={p.title}
-                              className="w-11 h-11 rounded-lg border border-line"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-sm font-semibold text-ink truncate max-w-[260px]">
-                                {p.title}
-                              </p>
-                              <p className="text-[11px] text-muted-ink truncate">
-                                {(p.variants || []).length} pack option(s)
-                                {p.metadata?.pack_size ? ` · ${p.metadata.pack_size}` : ""}
-                              </p>
+                      <React.Fragment key={p.id}>
+                        <tr
+                          onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                          className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3 min-w-[220px]">
+                              <SafePhoto
+                                src={p.thumbnail}
+                                alt={p.title}
+                                className="w-11 h-11 rounded-lg border border-line"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-semibold text-ink truncate max-w-[260px]">
+                                  {p.title}
+                                </p>
+                                <p className="text-[11px] text-muted-ink truncate">
+                                  {variantList.length} pack option(s)
+                                  {p.metadata?.pack_size ? ` · ${p.metadata.pack_size}` : ""}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {(p.categories || []).slice(0, 2).map((c) => (
-                              <span
-                                key={c.id}
-                                className="px-2 py-0.5 rounded bg-muted text-ink text-[11px] font-medium"
-                              >
-                                {c.name}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(p.categories || []).slice(0, 2).map((c) => (
+                                <span
+                                  key={c.id}
+                                  className="px-2 py-0.5 rounded bg-muted text-ink text-[11px] font-medium"
+                                >
+                                  {c.name}
+                                </span>
+                              ))}
+                              {storage && storage !== "ambient" && (
+                                <StatusPill status={storage} />
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {pr ? (
+                              <span className="tabular-money text-sm font-semibold text-ink">
+                                {formatPence(pr.amount, pr.currency_code)}
                               </span>
-                            ))}
-                            {storage && storage !== "ambient" && (
-                              <StatusPill status={storage} />
+                            ) : (
+                              <span className="text-xs text-[#D96B27] font-semibold">
+                                No GBP price
+                              </span>
                             )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          {pr ? (
-                            <span className="tabular-money text-sm font-semibold text-ink">
-                              {formatPence(pr.amount, pr.currency_code)}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-[#D96B27] font-semibold">
-                              No GBP price
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                          {(p.variants || []).length === 1 ? (
-                            <div className="inline-flex items-center rounded-md border border-line bg-canvas">
+                          </td>
+                          <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                            {variantList.length === 1 ? (
+                              <div className="inline-flex items-center justify-between w-[112px] h-[30px] rounded-lg border border-line bg-canvas">
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleAdjustStock(e, p, -1)}
+                                  className="w-7 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                  aria-label="Decrease stock"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span
+                                  className={clsx(
+                                    "tabular-money text-xs font-semibold px-1 text-center",
+                                    totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                                  )}
+                                >
+                                  {totalStock}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleAdjustStock(e, p, 1)}
+                                  className="w-7 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                  aria-label="Increase stock"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : variantList.length > 1 ? (
                               <button
                                 type="button"
-                                onClick={(e) => handleAdjustStock(e, p, -1)}
-                                className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
-                              >
-                                <Minus className="w-3 h-3" />
-                              </button>
-                              <span
+                                onClick={() =>
+                                  setExpandedStockId((cur) => (cur === p.id ? null : p.id))
+                                }
+                                title="Adjust stock for each pack option"
                                 className={clsx(
-                                  "tabular-money text-xs font-semibold px-2 min-w-[34px] text-center",
-                                  totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                                  "inline-flex items-center justify-between w-[112px] h-[30px] px-2.5 rounded-lg border bg-canvas transition-colors",
+                                  isStockExpanded
+                                    ? "border-[#09322C] ring-1 ring-[#09322C]/20"
+                                    : "border-line hover:border-line-strong"
                                 )}
                               >
-                                {totalStock}
-                              </span>
+                                <span
+                                  className={clsx(
+                                    "tabular-money text-xs font-semibold",
+                                    totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                                  )}
+                                >
+                                  {totalStock}
+                                </span>
+                                <span className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-muted-ink">
+                                  {variantList.length} packs
+                                  <ChevronDown
+                                    className={clsx(
+                                      "w-3 h-3 transition-transform",
+                                      isStockExpanded && "rotate-180"
+                                    )}
+                                  />
+                                </span>
+                              </button>
+                            ) : (
                               <button
                                 type="button"
-                                onClick={(e) => handleAdjustStock(e, p, 1)}
-                                className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
+                                onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                                className="inline-flex items-center justify-center w-[112px] h-[30px] px-2 rounded-lg border border-dashed border-line bg-canvas text-[11px] font-semibold text-muted-ink hover:text-ink"
                               >
-                                <Plus className="w-3 h-3" />
+                                0 · Add pack
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusPill status={p.status} />
+                          </td>
+                          <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={(e) => handleTogglePublish(e, p)}
+                                title={p.status === "published" ? "Move to draft" : "Publish live"}
+                                className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
+                              >
+                                {p.status === "published" ? (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Eye className="w-3.5 h-3.5 text-brand" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                                title="Edit listing"
+                                className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => handleDelete(e, p)}
+                                title="Remove listing"
+                                className="p-1.5 rounded-md border border-line hover:bg-rose-500/10 text-muted-ink hover:text-rose-600"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                          ) : (
-                            <span
-                              className={clsx(
-                                "tabular-money text-xs font-semibold",
-                                totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
-                              )}
-                            >
-                              {totalStock} total
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <StatusPill status={p.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={(e) => handleTogglePublish(e, p)}
-                              title={p.status === "published" ? "Move to draft" : "Publish live"}
-                              className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
-                            >
-                              {p.status === "published" ? (
-                                <EyeOff className="w-3.5 h-3.5" />
-                              ) : (
-                                <Eye className="w-3.5 h-3.5 text-brand" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/studio/catalogue/${p.id}`)}
-                              title="Edit listing"
-                              className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => handleDelete(e, p)}
-                              title="Remove listing"
-                              className="p-1.5 rounded-md border border-line hover:bg-rose-500/10 text-muted-ink hover:text-rose-600"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                          </td>
+                        </tr>
+                        {isStockExpanded && (
+                          <tr className="bg-surface-subtle/50">
+                            <td colSpan={6} className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-2.5 pl-14">
+                                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-ink mr-1">
+                                  Pack Stock:
+                                </span>
+                                {variantList.map((v) => {
+                                  const qty = Number(v.inventory_quantity || 0);
+                                  return (
+                                    <div
+                                      key={v.id}
+                                      className="inline-flex items-center gap-2.5 pl-3 pr-1.5 py-1 rounded-lg border border-line bg-surface shadow-hairline"
+                                    >
+                                      <span className="text-xs font-semibold text-ink">
+                                        {v.title || "Standard Pack"}
+                                      </span>
+                                      <div className="inline-flex items-center rounded-md border border-line bg-canvas h-7">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => handleAdjustStock(e, p, -1, v.id)}
+                                          className="w-6 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                          aria-label={`Decrease ${v.title} stock`}
+                                        >
+                                          <Minus className="w-3 h-3" />
+                                        </button>
+                                        <span
+                                          className={clsx(
+                                            "tabular-money text-xs font-semibold px-2 min-w-[30px] text-center",
+                                            qty <= 5 ? "text-[#D96B27]" : "text-ink"
+                                          )}
+                                        >
+                                          {qty}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => handleAdjustStock(e, p, 1, v.id)}
+                                          className="w-6 h-full flex items-center justify-center text-muted-ink hover:text-ink"
+                                          aria-label={`Increase ${v.title} stock`}
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
