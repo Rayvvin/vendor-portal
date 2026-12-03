@@ -182,58 +182,97 @@ export const ShoppersPage: React.FC = () => {
           description="As UK customers purchase African produce from your shop, their spend history and delivery postcodes will appear here."
         />
       ) : (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
-                  <th className="py-3 px-4">Shopper</th>
-                  <th className="py-3 px-4">UK Location</th>
-                  <th className="py-3 px-4">Orders</th>
-                  <th className="py-3 px-4">Lifetime Spend (£)</th>
-                  <th className="py-3 px-4">Last Order</th>
-                  <th className="py-3 px-4 text-right">History</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-sm">
-                {filtered.map((s) => {
-                  const fullName =
-                    [s.first_name, s.last_name].filter(Boolean).join(" ") ||
-                    s.email.split("@")[0];
-                  return (
-                    <tr
-                      key={s.id}
-                      onClick={() => setSelected(s)}
-                      className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
-                    >
-                      <td className="py-3.5 px-4">
-                        <p className="text-xs sm:text-sm font-semibold text-ink">{fullName}</p>
-                        <p className="text-[11px] text-muted-ink">{s.email}</p>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs font-mono text-muted-ink">
-                        {[s.lastCity, s.lastPostcode].filter(Boolean).join(" · ") || "United Kingdom"}
-                      </td>
-                      <td className="py-3.5 px-4 tabular-money text-xs font-semibold text-ink">
-                        {s.orderCount}
-                      </td>
-                      <td className="py-3.5 px-4 tabular-money text-sm font-bold text-ink">
-                        {formatPence(s.totalSpentMinor, "gbp")}
-                      </td>
-                      <td className="py-3.5 px-4 text-xs text-muted-ink">
-                        {formatUkDate(s.lastOrderAt)}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
-                          Inspect <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <>
+          {/* Mobile Shopper Cards */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.map((s) => {
+              const fullName =
+                [s.first_name, s.last_name].filter(Boolean).join(" ") ||
+                s.email.split("@")[0];
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelected(s)}
+                  className="w-full text-left bg-surface border border-line rounded-xl p-3.5 shadow-hairline active:bg-surface-subtle/50 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-ink truncate">{fullName}</p>
+                      <p className="text-[11px] text-muted-ink truncate">{s.email}</p>
+                    </div>
+                    <p className="tabular-money text-sm font-bold text-ink shrink-0">
+                      {formatPence(s.totalSpentMinor, "gbp")}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-line text-[11px] text-muted-ink">
+                    <span className="font-mono truncate">
+                      {[s.lastCity, s.lastPostcode].filter(Boolean).join(" · ") ||
+                        "United Kingdom"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand shrink-0">
+                      {s.orderCount} order(s) <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        </div>
+
+          {/* Desktop Shopper Table */}
+          <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
+                    <th className="py-3 px-4">Shopper</th>
+                    <th className="py-3 px-4">UK Location</th>
+                    <th className="py-3 px-4">Orders</th>
+                    <th className="py-3 px-4">Lifetime Spend (£)</th>
+                    <th className="py-3 px-4">Last Order</th>
+                    <th className="py-3 px-4 text-right">History</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-sm">
+                  {filtered.map((s) => {
+                    const fullName =
+                      [s.first_name, s.last_name].filter(Boolean).join(" ") ||
+                      s.email.split("@")[0];
+                    return (
+                      <tr
+                        key={s.id}
+                        onClick={() => setSelected(s)}
+                        className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+                      >
+                        <td className="py-3.5 px-4">
+                          <p className="text-xs sm:text-sm font-semibold text-ink">{fullName}</p>
+                          <p className="text-[11px] text-muted-ink">{s.email}</p>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs font-mono text-muted-ink">
+                          {[s.lastCity, s.lastPostcode].filter(Boolean).join(" · ") || "United Kingdom"}
+                        </td>
+                        <td className="py-3.5 px-4 tabular-money text-xs font-semibold text-ink">
+                          {s.orderCount}
+                        </td>
+                        <td className="py-3.5 px-4 tabular-money text-sm font-bold text-ink">
+                          {formatPence(s.totalSpentMinor, "gbp")}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-muted-ink">
+                          {formatUkDate(s.lastOrderAt)}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
+                            Inspect <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Shopper Order History SlideDrawer */}

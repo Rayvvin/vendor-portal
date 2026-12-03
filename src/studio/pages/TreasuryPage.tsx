@@ -559,65 +559,115 @@ export const TreasuryPage: React.FC = () => {
             description="Every customer order paid on Rayvvin UK credits your GBP wallet ledger automatically."
           />
         ) : (
-          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
-                    <th className="py-3 px-4">Type</th>
-                    <th className="py-3 px-4">Reference / Order</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Amount (£)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-sm">
-                  {filteredTx.map((tx) => {
-                    const isCredit = tx.type === "credit";
-                    const cur = tx.wallet_account?.currency || tx.metadata?.currency || "gbp";
-                    return (
-                      <tr
-                        key={tx.id}
-                        onClick={() => setSelectedTx(tx)}
-                        className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+          <>
+            {/* Mobile Ledger Cards */}
+            <div className="md:hidden space-y-2.5">
+              {filteredTx.map((tx) => {
+                const isCredit = tx.type === "credit";
+                const cur = tx.wallet_account?.currency || tx.metadata?.currency || "gbp";
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => setSelectedTx(tx)}
+                    className="w-full text-left bg-surface border border-line rounded-xl p-3.5 shadow-hairline active:bg-surface-subtle/50 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+                        {isCredit ? (
+                          <ArrowDownLeft className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : (
+                          <ArrowUpRight className="w-4 h-4 text-rose-600 shrink-0" />
+                        )}
+                        {isCredit ? "Order Credit" : "UK Payout Debit"}
+                      </span>
+                      <span
+                        className={clsx(
+                          "tabular-money text-sm font-bold shrink-0",
+                          isCredit ? "text-emerald-700 dark:text-emerald-400" : "text-ink"
+                        )}
                       >
-                        <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink capitalize">
-                            {isCredit ? (
-                              <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
-                            ) : (
-                              <ArrowUpRight className="w-4 h-4 text-rose-600" />
-                            )}
-                            {isCredit ? "Order Credit" : "UK Payout Debit"}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-muted-ink">
-                          {tx.metadata?.reference ||
-                            tx.metadata?.order_id ||
-                            tx.transaction_id.slice(0, 14)}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-muted-ink">
-                          {formatUkDate(tx.created_at, true)}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <StatusPill status={tx.status} />
-                        </td>
-                        <td
-                          className={clsx(
-                            "py-3.5 px-4 text-right tabular-money text-sm font-bold",
-                            isCredit ? "text-emerald-700 dark:text-emerald-400" : "text-ink"
-                          )}
-                        >
-                          {isCredit ? "+" : "-"}
-                          {formatPounds(tx.amount, cur)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        {isCredit ? "+" : "-"}
+                        {formatPounds(tx.amount, cur)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted-ink">
+                      <span className="font-mono truncate">
+                        {tx.metadata?.reference ||
+                          tx.metadata?.order_id ||
+                          tx.transaction_id.slice(0, 14)}
+                      </span>
+                      <StatusPill status={tx.status} />
+                    </div>
+                    <p className="text-[11px] text-muted-ink">
+                      {formatUkDate(tx.created_at, true)}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+
+            {/* Desktop Ledger Table */}
+            <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4">Reference / Order</th>
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Amount (£)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line text-sm">
+                    {filteredTx.map((tx) => {
+                      const isCredit = tx.type === "credit";
+                      const cur = tx.wallet_account?.currency || tx.metadata?.currency || "gbp";
+                      return (
+                        <tr
+                          key={tx.id}
+                          onClick={() => setSelectedTx(tx)}
+                          className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+                        >
+                          <td className="py-3.5 px-4">
+                            <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink capitalize">
+                              {isCredit ? (
+                                <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+                              ) : (
+                                <ArrowUpRight className="w-4 h-4 text-rose-600" />
+                              )}
+                              {isCredit ? "Order Credit" : "UK Payout Debit"}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-xs text-muted-ink">
+                            {tx.metadata?.reference ||
+                              tx.metadata?.order_id ||
+                              tx.transaction_id.slice(0, 14)}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-muted-ink">
+                            {formatUkDate(tx.created_at, true)}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <StatusPill status={tx.status} />
+                          </td>
+                          <td
+                            className={clsx(
+                              "py-3.5 px-4 text-right tabular-money text-sm font-bold",
+                              isCredit ? "text-emerald-700 dark:text-emerald-400" : "text-ink"
+                            )}
+                          >
+                            {isCredit ? "+" : "-"}
+                            {formatPounds(tx.amount, cur)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
         )
       ) : payouts.length === 0 ? (
         <EmptyPanel
@@ -626,50 +676,87 @@ export const TreasuryPage: React.FC = () => {
           description="Withdraw your settled balance anytime directly to your verified UK bank account."
         />
       ) : (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
-                  <th className="py-3 px-4">Reference</th>
-                  <th className="py-3 px-4">UK Destination Bank</th>
-                  <th className="py-3 px-4">Requested</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Amount (£)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-sm">
-                {payouts.map((p) => (
-                  <tr
-                    key={p.id}
-                    onClick={() => setSelectedPayout(p)}
-                    className="hover:bg-surface-subtle/50 cursor-pointer"
-                  >
-                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-ink">
-                      {p.reference}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-ink">
-                      {p.bank_account_snapshot?.bank_name || "UK Bank"}{" "}
-                      <span className="font-mono text-muted-ink">
-                        · {p.bank_account_snapshot?.sort_code || ""} · ••••
-                        {String(p.bank_account_snapshot?.account_number || "").slice(-4)}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-muted-ink">
-                      {formatUkDate(p.created_at, true)}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <StatusPill status={p.status} />
-                    </td>
-                    <td className="py-3.5 px-4 text-right tabular-money text-sm font-bold text-ink">
-                      {formatPounds(p.amount, p.currency || "gbp")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          {/* Mobile Payout Cards */}
+          <div className="md:hidden space-y-2.5">
+            {payouts.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelectedPayout(p)}
+                className="w-full text-left bg-surface border border-line rounded-xl p-3.5 shadow-hairline active:bg-surface-subtle/50 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-ink truncate">
+                    {p.reference}
+                  </span>
+                  <span className="tabular-money text-sm font-bold text-ink shrink-0">
+                    {formatPounds(p.amount, p.currency || "gbp")}
+                  </span>
+                </div>
+                <p className="text-xs text-ink truncate">
+                  {p.bank_account_snapshot?.bank_name || "UK Bank"}{" "}
+                  <span className="font-mono text-muted-ink">
+                    · {p.bank_account_snapshot?.sort_code || ""} · ••••
+                    {String(p.bank_account_snapshot?.account_number || "").slice(-4)}
+                  </span>
+                </p>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] text-muted-ink">
+                    {formatUkDate(p.created_at, true)}
+                  </span>
+                  <StatusPill status={p.status} />
+                </div>
+              </button>
+            ))}
           </div>
-        </div>
+
+          {/* Desktop Payout Table */}
+          <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
+                    <th className="py-3 px-4">Reference</th>
+                    <th className="py-3 px-4">UK Destination Bank</th>
+                    <th className="py-3 px-4">Requested</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Amount (£)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-sm">
+                  {payouts.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => setSelectedPayout(p)}
+                      className="hover:bg-surface-subtle/50 cursor-pointer"
+                    >
+                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-ink">
+                        {p.reference}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-ink">
+                        {p.bank_account_snapshot?.bank_name || "UK Bank"}{" "}
+                        <span className="font-mono text-muted-ink">
+                          · {p.bank_account_snapshot?.sort_code || ""} · ••••
+                          {String(p.bank_account_snapshot?.account_number || "").slice(-4)}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-muted-ink">
+                        {formatUkDate(p.created_at, true)}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <StatusPill status={p.status} />
+                      </td>
+                      <td className="py-3.5 px-4 text-right tabular-money text-sm font-bold text-ink">
+                        {formatPounds(p.amount, p.currency || "gbp")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* ── UK Bank Account SlideDrawer ────────────────────────────────────── */}

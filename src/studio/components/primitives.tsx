@@ -365,13 +365,13 @@ export const SlideDrawer: React.FC<{
       />
       <div
         className={clsx(
-          "relative z-10 w-full bg-surface border-l border-line shadow-sheet flex flex-col h-full",
+          "relative z-10 w-full bg-surface border-l border-line shadow-sheet flex flex-col h-[100dvh]",
           widthClass
         )}
       >
-        <div className="px-6 py-4 border-b border-line flex items-start justify-between gap-4 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 className="font-display text-lg font-bold text-ink leading-tight">
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink leading-tight truncate">
               {title}
             </h3>
             {subtitle && (
@@ -381,12 +381,14 @@ export const SlideDrawer: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md border border-line text-muted-ink hover:text-ink hover:bg-surface-subtle transition-colors"
+            className="p-2 rounded-md border border-line text-muted-ink hover:text-ink hover:bg-surface-subtle transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-6 studio-scroll">{children}</div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] studio-scroll">
+          {children}
+        </div>
       </div>
     </div>,
     document.body
@@ -421,13 +423,13 @@ export const ModalSheet: React.FC<{
       />
       <div
         className={clsx(
-          "relative z-10 w-full bg-surface border border-line rounded-xl shadow-sheet overflow-hidden max-h-[90vh] flex flex-col",
+          "relative z-10 w-full bg-surface border border-line rounded-xl shadow-sheet overflow-hidden max-h-[90dvh] flex flex-col",
           maxWidthClass
         )}
       >
-        <div className="px-6 py-4 border-b border-line flex items-start justify-between gap-4 shrink-0">
-          <div>
-            <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink truncate">{title}</h3>
             {subtitle && (
               <p className="text-xs text-muted-ink mt-0.5">{subtitle}</p>
             )}
@@ -435,12 +437,12 @@ export const ModalSheet: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md border border-line text-muted-ink hover:text-ink hover:bg-surface-subtle"
+            className="p-2 rounded-md border border-line text-muted-ink hover:text-ink hover:bg-surface-subtle shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto studio-scroll">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto studio-scroll">{children}</div>
       </div>
     </div>,
     document.body

@@ -461,155 +461,278 @@ export const CataloguePage: React.FC = () => {
           }
         />
       ) : view === "table" ? (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
-                  <th className="py-3 px-4">Product</th>
-                  <th className="py-3 px-4">Aisle &amp; Storage</th>
-                  <th className="py-3 px-4">GBP Price</th>
-                  <th className="py-3 px-4">Quick Stock</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-sm">
-                {filtered.map((p) => {
-                  const pr = getPrimaryPrice(p);
-                  const totalStock = getTotalStock(p);
-                  const storage = p.metadata?.storage_type;
-                  return (
-                    <tr
-                      key={p.id}
-                      onClick={() => navigate(`/studio/catalogue/${p.id}`)}
-                      className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
-                    >
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3 min-w-[220px]">
-                          <SafePhoto
-                            src={p.thumbnail}
-                            alt={p.title}
-                            className="w-11 h-11 rounded-lg border border-line"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-ink truncate max-w-[260px]">
-                              {p.title}
-                            </p>
-                            <p className="text-[11px] text-muted-ink truncate">
-                              {(p.variants || []).length} pack option(s)
-                              {p.metadata?.pack_size ? ` · ${p.metadata.pack_size}` : ""}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {(p.categories || []).slice(0, 2).map((c) => (
-                            <span
-                              key={c.id}
-                              className="px-2 py-0.5 rounded bg-muted text-ink text-[11px] font-medium"
-                            >
-                              {c.name}
-                            </span>
-                          ))}
-                          {storage && storage !== "ambient" && (
-                            <StatusPill status={storage} />
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
+        <>
+          {/* Mobile Stacked Catalogue Cards */}
+          <div className="md:hidden space-y-3">
+            {filtered.map((p) => {
+              const pr = getPrimaryPrice(p);
+              const totalStock = getTotalStock(p);
+              const storage = p.metadata?.storage_type;
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                  className="bg-surface border border-line rounded-xl p-3.5 shadow-hairline space-y-3 cursor-pointer active:bg-surface-subtle/50 transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    <SafePhoto
+                      src={p.thumbnail}
+                      alt={p.title}
+                      className="w-14 h-14 rounded-lg border border-line shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-bold text-ink line-clamp-2 leading-snug">
+                          {p.title}
+                        </p>
+                        <StatusPill status={p.status} />
+                      </div>
+                      <p className="text-[11px] text-muted-ink truncate mt-0.5">
+                        {(p.categories || []).map((c) => c.name).join(" · ") || "Uncategorised"}
+                        {p.metadata?.pack_size ? ` · ${p.metadata.pack_size}` : ""}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1.5">
                         {pr ? (
-                          <span className="tabular-money text-sm font-semibold text-ink">
+                          <span className="tabular-money text-sm font-bold text-ink">
                             {formatPence(pr.amount, pr.currency_code)}
                           </span>
                         ) : (
-                          <span className="text-xs text-[#D96B27] font-semibold">
-                            No GBP price
-                          </span>
+                          <span className="text-xs text-[#D96B27] font-semibold">No GBP price</span>
                         )}
-                      </td>
-                      <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                        {(p.variants || []).length === 1 ? (
-                          <div className="inline-flex items-center rounded-md border border-line bg-canvas">
-                            <button
-                              type="button"
-                              onClick={(e) => handleAdjustStock(e, p, -1)}
-                              className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
+                        {storage && storage !== "ambient" && <StatusPill status={storage} />}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between gap-2 pt-2.5 border-t border-line"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {(p.variants || []).length === 1 ? (
+                      <div className="inline-flex items-center rounded-lg border border-line bg-canvas">
+                        <button
+                          type="button"
+                          onClick={(e) => handleAdjustStock(e, p, -1)}
+                          className="w-8 h-8 flex items-center justify-center text-muted-ink hover:text-ink"
+                          aria-label="Decrease stock"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span
+                          className={clsx(
+                            "tabular-money text-xs font-bold px-2.5 min-w-[36px] text-center",
+                            totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                          )}
+                        >
+                          {totalStock}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleAdjustStock(e, p, 1)}
+                          className="w-8 h-8 flex items-center justify-center text-muted-ink hover:text-ink"
+                          aria-label="Increase stock"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className={clsx(
+                          "tabular-money text-xs font-semibold",
+                          totalStock <= 5 ? "text-[#D96B27]" : "text-muted-ink"
+                        )}
+                      >
+                        {totalStock} in stock · {(p.variants || []).length} packs
+                      </span>
+                    )}
+
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => handleTogglePublish(e, p)}
+                        title={p.status === "published" ? "Move to draft" : "Publish live"}
+                        className="w-8 h-8 rounded-lg border border-line flex items-center justify-center text-muted-ink hover:text-ink"
+                      >
+                        {p.status === "published" ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5 text-brand" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                        title="Edit listing"
+                        className="w-8 h-8 rounded-lg border border-line flex items-center justify-center text-muted-ink hover:text-ink"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(e, p)}
+                        title="Remove listing"
+                        className="w-8 h-8 rounded-lg border border-line flex items-center justify-center text-muted-ink hover:text-rose-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Aisle &amp; Storage</th>
+                    <th className="py-3 px-4">GBP Price</th>
+                    <th className="py-3 px-4">Quick Stock</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-sm">
+                  {filtered.map((p) => {
+                    const pr = getPrimaryPrice(p);
+                    const totalStock = getTotalStock(p);
+                    const storage = p.metadata?.storage_type;
+                    return (
+                      <tr
+                        key={p.id}
+                        onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                        className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+                      >
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3 min-w-[220px]">
+                            <SafePhoto
+                              src={p.thumbnail}
+                              alt={p.title}
+                              className="w-11 h-11 rounded-lg border border-line"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs sm:text-sm font-semibold text-ink truncate max-w-[260px]">
+                                {p.title}
+                              </p>
+                              <p className="text-[11px] text-muted-ink truncate">
+                                {(p.variants || []).length} pack option(s)
+                                {p.metadata?.pack_size ? ` · ${p.metadata.pack_size}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(p.categories || []).slice(0, 2).map((c) => (
+                              <span
+                                key={c.id}
+                                className="px-2 py-0.5 rounded bg-muted text-ink text-[11px] font-medium"
+                              >
+                                {c.name}
+                              </span>
+                            ))}
+                            {storage && storage !== "ambient" && (
+                              <StatusPill status={storage} />
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          {pr ? (
+                            <span className="tabular-money text-sm font-semibold text-ink">
+                              {formatPence(pr.amount, pr.currency_code)}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-[#D96B27] font-semibold">
+                              No GBP price
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                          {(p.variants || []).length === 1 ? (
+                            <div className="inline-flex items-center rounded-md border border-line bg-canvas">
+                              <button
+                                type="button"
+                                onClick={(e) => handleAdjustStock(e, p, -1)}
+                                className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span
+                                className={clsx(
+                                  "tabular-money text-xs font-semibold px-2 min-w-[34px] text-center",
+                                  totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
+                                )}
+                              >
+                                {totalStock}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => handleAdjustStock(e, p, 1)}
+                                className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
                             <span
                               className={clsx(
-                                "tabular-money text-xs font-semibold px-2 min-w-[34px] text-center",
+                                "tabular-money text-xs font-semibold",
                                 totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
                               )}
                             >
-                              {totalStock}
+                              {totalStock} total
                             </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusPill status={p.status} />
+                        </td>
+                        <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={(e) => handleAdjustStock(e, p, 1)}
-                              className="w-7 h-7 flex items-center justify-center text-muted-ink hover:text-ink"
+                              onClick={(e) => handleTogglePublish(e, p)}
+                              title={p.status === "published" ? "Move to draft" : "Publish live"}
+                              className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
                             >
-                              <Plus className="w-3 h-3" />
+                              {p.status === "published" ? (
+                                <EyeOff className="w-3.5 h-3.5" />
+                              ) : (
+                                <Eye className="w-3.5 h-3.5 text-brand" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/studio/catalogue/${p.id}`)}
+                              title="Edit listing"
+                              className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDelete(e, p)}
+                              title="Remove listing"
+                              className="p-1.5 rounded-md border border-line hover:bg-rose-500/10 text-muted-ink hover:text-rose-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                        ) : (
-                          <span
-                            className={clsx(
-                              "tabular-money text-xs font-semibold",
-                              totalStock <= 5 ? "text-[#D96B27]" : "text-ink"
-                            )}
-                          >
-                            {totalStock} total
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusPill status={p.status} />
-                      </td>
-                      <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={(e) => handleTogglePublish(e, p)}
-                            title={p.status === "published" ? "Move to draft" : "Publish live"}
-                            className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
-                          >
-                            {p.status === "published" ? (
-                              <EyeOff className="w-3.5 h-3.5" />
-                            ) : (
-                              <Eye className="w-3.5 h-3.5 text-brand" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/studio/catalogue/${p.id}`)}
-                            title="Edit listing"
-                            className="p-1.5 rounded-md border border-line hover:bg-surface-subtle text-muted-ink hover:text-ink"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDelete(e, p)}
-                            title="Remove listing"
-                            className="p-1.5 rounded-md border border-line hover:bg-rose-500/10 text-muted-ink hover:text-rose-600"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {filtered.map((p) => {
             const pr = getPrimaryPrice(p);
             const stock = getTotalStock(p);

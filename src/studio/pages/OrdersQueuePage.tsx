@@ -258,76 +258,132 @@ export const OrdersQueuePage: React.FC = () => {
           description="When UK shoppers buy produce from your Rayvvin shop, orders appear here ready for packing and dispatch."
         />
       ) : (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
-                  <th className="py-3 px-4 w-10"></th>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">Shopper &amp; UK Destination</th>
-                  <th className="py-3 px-4">Items</th>
-                  <th className="py-3 px-4">Total (£)</th>
-                  <th className="py-3 px-4">Payment</th>
-                  <th className="py-3 px-4">Fulfillment</th>
-                  <th className="py-3 px-4 text-right">Open</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-sm">
-                {filtered.map((o) => (
-                  <tr
-                    key={o.id}
-                    onClick={() => navigate(`/studio/orders/${o.id}`)}
-                    className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
-                  >
-                    <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(o.id)}
-                        onChange={(e) => toggleSelect(e, o.id)}
-                        className="rounded border-line-strong text-brand focus:ring-brand"
-                      />
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <p className="tabular-money text-xs font-bold text-ink">
-                        #{o.display_id}
-                      </p>
-                      <p className="text-[11px] text-muted-ink mt-0.5">
+        <>
+          {/* Mobile Stacked Order Cards */}
+          <div className="md:hidden space-y-3">
+            {filtered.map((o) => (
+              <div
+                key={o.id}
+                onClick={() => navigate(`/studio/orders/${o.id}`)}
+                className="bg-surface border border-line rounded-xl p-4 shadow-hairline active:bg-surface-subtle/60 transition-colors cursor-pointer space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(o.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => toggleSelect(e, o.id)}
+                      className="w-4 h-4 rounded border-line-strong text-brand focus:ring-brand shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="tabular-money text-sm font-bold text-ink">#{o.display_id}</p>
+                      <p className="text-[11px] text-muted-ink">
                         {formatUkDate(o.created_at, true)}
                       </p>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <p className="text-xs font-semibold text-ink truncate max-w-[220px]">
-                        {o.email}
-                      </p>
-                      <p className="text-[11px] text-muted-ink font-mono mt-0.5">
-                        {[o.shipping_city, o.shipping_postcode].filter(Boolean).join(" · ") ||
-                          "United Kingdom"}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 tabular-money text-xs font-semibold text-ink">
-                      {o.items_count || 0}
-                    </td>
-                    <td className="py-3.5 px-4 tabular-money text-sm font-bold text-ink">
-                      {formatPence(o.total_amount, o.currency_code || "gbp")}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <StatusPill status={o.payment_status} />
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <StatusPill status={o.status === "canceled" ? "canceled" : o.fulfillment_status} />
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
-                        Pack <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                  <p className="tabular-money text-base font-bold text-ink shrink-0">
+                    {formatPence(o.total_amount, o.currency_code || "gbp")}
+                  </p>
+                </div>
+
+                <div className="text-xs space-y-0.5">
+                  <p className="font-semibold text-ink truncate">{o.email}</p>
+                  <p className="text-[11px] text-muted-ink font-mono">
+                    {[o.shipping_city, o.shipping_postcode].filter(Boolean).join(" · ") ||
+                      "United Kingdom"}{" "}
+                    · {o.items_count || 0} item(s)
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusPill status={o.payment_status} />
+                    <StatusPill
+                      status={o.status === "canceled" ? "canceled" : o.fulfillment_status}
+                    />
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand shrink-0">
+                    Pack <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-hairline">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-ink">
+                    <th className="py-3 px-4 w-10"></th>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Shopper &amp; UK Destination</th>
+                    <th className="py-3 px-4">Items</th>
+                    <th className="py-3 px-4">Total (£)</th>
+                    <th className="py-3 px-4">Payment</th>
+                    <th className="py-3 px-4">Fulfillment</th>
+                    <th className="py-3 px-4 text-right">Open</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-sm">
+                  {filtered.map((o) => (
+                    <tr
+                      key={o.id}
+                      onClick={() => navigate(`/studio/orders/${o.id}`)}
+                      className="hover:bg-surface-subtle/50 cursor-pointer transition-colors"
+                    >
+                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(o.id)}
+                          onChange={(e) => toggleSelect(e, o.id)}
+                          className="rounded border-line-strong text-brand focus:ring-brand"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <p className="tabular-money text-xs font-bold text-ink">
+                          #{o.display_id}
+                        </p>
+                        <p className="text-[11px] text-muted-ink mt-0.5">
+                          {formatUkDate(o.created_at, true)}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <p className="text-xs font-semibold text-ink truncate max-w-[220px]">
+                          {o.email}
+                        </p>
+                        <p className="text-[11px] text-muted-ink font-mono mt-0.5">
+                          {[o.shipping_city, o.shipping_postcode].filter(Boolean).join(" · ") ||
+                            "United Kingdom"}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 tabular-money text-xs font-semibold text-ink">
+                        {o.items_count || 0}
+                      </td>
+                      <td className="py-3.5 px-4 tabular-money text-sm font-bold text-ink">
+                        {formatPence(o.total_amount, o.currency_code || "gbp")}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <StatusPill status={o.payment_status} />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <StatusPill status={o.status === "canceled" ? "canceled" : o.fulfillment_status} />
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
+                          Pack <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

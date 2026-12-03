@@ -337,7 +337,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
               </button>
 
               {alertsOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl bg-surface text-ink border border-line shadow-sheet overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-xl bg-surface text-ink border border-line shadow-sheet overflow-hidden z-50">
                   <div className="px-4 py-3 border-b border-line flex items-center justify-between">
                     <span className="font-display text-xs font-bold">
                       Shop Alerts ({alerts.length})
@@ -510,7 +510,10 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
       </main>
 
       {/* ── Mobile Bottom Quick Bar ──────────────────────────────────────── */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 no-print bg-surface/95 backdrop-blur-md border-t border-line px-2 py-1.5 grid grid-cols-5 gap-1">
+      <nav
+        aria-label="Mobile quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 no-print bg-surface/95 backdrop-blur-md border-t border-line px-1.5 pt-1.5 safe-pb grid grid-cols-5 gap-1 shadow-[0_-4px_20px_-6px_rgba(9,50,44,0.12)]"
+      >
         {navTabs.slice(0, 4).concat([navTabs[6]]).map((tab) => {
           const active = isTabActive(tab);
           const Icon = tab.icon;
@@ -519,15 +522,15 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
               key={tab.id}
               to={tab.to}
               className={clsx(
-                "relative flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold transition-colors",
+                "relative flex flex-col items-center justify-center min-h-[46px] py-1 rounded-lg text-[10px] font-semibold transition-colors",
                 active ? "text-brand bg-surface-subtle" : "text-muted-ink"
               )}
             >
               <Icon className="w-4 h-4 mb-0.5" />
               <span className="truncate max-w-full">{tab.label.replace(" (£)", "")}</span>
               {tab.badge !== undefined && (
-                <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-[#D96B27] text-white text-[9px] font-bold flex items-center justify-center">
-                  {tab.badge}
+                <span className="absolute top-0.5 right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#D96B27] text-white text-[9px] font-bold flex items-center justify-center">
+                  {tab.badge > 9 ? "9+" : tab.badge}
                 </span>
               )}
             </Link>
@@ -543,22 +546,47 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
               className="fixed inset-0 bg-[#09322C]/55 backdrop-blur-[2px]"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <div className="relative z-10 w-72 max-w-[85vw] bg-surface h-full border-r border-line flex flex-col">
-              <div className="h-14 px-4 bg-[#09322C] text-white flex items-center justify-between">
+            <div className="relative z-10 w-80 max-w-[86vw] bg-surface h-[100dvh] border-r border-line flex flex-col">
+              <div className="h-14 px-4 bg-[#09322C] text-white flex items-center justify-between shrink-0">
                 <RayvvinLogo variant="light" className="h-5" />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 rounded-md text-white/80 hover:bg-white/10"
+                  className="p-2 rounded-md text-white/80 hover:bg-white/10"
+                  aria-label="Close menu"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-4 border-b border-line bg-surface-subtle/60">
-                <p className="text-xs font-bold text-ink truncate">{shopName}</p>
-                <p className="text-[11px] text-muted-ink truncate">{shopLoc} · GBP (£)</p>
+              <div className="p-4 border-b border-line bg-surface-subtle/60 space-y-2.5 shrink-0">
+                <div>
+                  <p className="text-xs font-bold text-ink truncate">{shopName}</p>
+                  <p className="text-[11px] text-muted-ink truncate">{shopLoc} · GBP (£)</p>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(["open", "busy", "paused"] as TradingStatus[]).map((st) => {
+                    const info = TRADING_STATUS_META[st];
+                    const active = tradingStatus === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => handleStatusChange(st)}
+                        className={clsx(
+                          "h-8 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5 border transition-colors",
+                          active
+                            ? "bg-[#09322C] text-white border-[#09322C]"
+                            : "bg-surface text-muted-ink border-line hover:text-ink"
+                        )}
+                      >
+                        <span className={clsx("w-1.5 h-1.5 rounded-full shrink-0", info.dot)} />
+                        <span className="capitalize">{st}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+              <div className="flex-1 overflow-y-auto p-2 space-y-0.5 studio-scroll">
                 {navTabs.map((tab) => {
                   const active = isTabActive(tab);
                   const Icon = tab.icon;
@@ -567,7 +595,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
                       key={tab.id}
                       to={tab.to}
                       className={clsx(
-                        "flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold",
+                        "flex items-center justify-between px-3 py-3 rounded-lg text-xs font-semibold",
                         active
                           ? "bg-surface-subtle text-brand"
                           : "text-ink hover:bg-muted/60"
@@ -586,14 +614,14 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({
                   );
                 })}
               </div>
-              <div className="p-3 border-t border-line">
+              <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line shrink-0">
                 <button
                   type="button"
                   onClick={async () => {
                     await signOut();
                     navigate("/auth", { replace: true });
                   }}
-                  className="w-full h-9 rounded-lg border border-line text-xs font-semibold text-rose-600 hover:bg-rose-500/10 flex items-center justify-center gap-2"
+                  className="w-full h-10 rounded-lg border border-line text-xs font-semibold text-rose-600 hover:bg-rose-500/10 flex items-center justify-center gap-2"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign Out
