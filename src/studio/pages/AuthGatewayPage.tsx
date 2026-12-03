@@ -39,7 +39,7 @@ type AuthMode = "signin" | "signup" | "forgot";
 export const AuthGatewayPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated, refreshIdentity, theme, toggleTheme } = useMerchant();
+  const { isAuthenticated, scopeBlocked, refreshIdentity, theme, toggleTheme } = useMerchant();
 
   const initialMode = (searchParams.get("mode") as AuthMode) || "signin";
   const [mode, setMode] = useState<AuthMode>(
@@ -74,10 +74,10 @@ export const AuthGatewayPage: React.FC = () => {
   const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated || scopeBlocked) {
       navigate("/studio", { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, scopeBlocked, navigate]);
 
   const toggleDeliveryMode = (m: UkDeliveryMode) => {
     setDeliveryModes((prev) =>

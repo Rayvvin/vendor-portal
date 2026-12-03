@@ -28,6 +28,7 @@ export interface StudioAlertItem {
 interface MerchantContextValue {
   loading: boolean;
   isAuthenticated: boolean;
+  scopeBlocked: boolean;
   identity: MerchantIdentity | null;
   theme: "light" | "dark";
   toggleTheme: () => void;
@@ -256,11 +257,19 @@ export const MerchantProvider: React.FC<{ children: React.ReactNode }> = ({
     setIdentity(null);
   }, []);
 
+  const scopeBlocked = Boolean(
+    identity &&
+      (identity.isPlatformAdmin ||
+        identity.role === "admin" ||
+        identity.metadata?.account_scope === "superadmin")
+  );
+
   return (
     <MerchantContext.Provider
       value={{
         loading,
-        isAuthenticated: Boolean(identity),
+        isAuthenticated: Boolean(identity && !scopeBlocked),
+        scopeBlocked,
         identity,
         theme,
         toggleTheme,

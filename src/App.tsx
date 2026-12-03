@@ -35,12 +35,53 @@ const StudioSplash: React.FC = () => (
   </div>
 );
 
+const ScopeSeparatedScreen: React.FC = () => {
+  const { identity, signOut } = useMerchant();
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sheet space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#09322C] text-[#9EE0C9] font-mono text-xs font-bold">
+          HQ
+        </div>
+        <h1 className="font-display text-xl font-bold text-ink">
+          Rayvvin HQ Superadmin Account
+        </h1>
+        <p className="text-sm text-muted-ink leading-relaxed">
+          You&apos;re signed in as <strong className="text-ink">{identity?.email}</strong>{" "}
+          (Superadmin HQ scope). Merchant Studio is strictly isolated to UK shop owner accounts.
+        </p>
+        <div className="pt-2 flex flex-col gap-2.5">
+          <a
+            href="https://admin.rayvvin.com"
+            className="w-full h-10 rounded-xl bg-[#09322C] hover:bg-[#10473f] text-white text-xs font-bold inline-flex items-center justify-center"
+          >
+            Open Rayvvin HQ Control Plane
+          </a>
+          <button
+            type="button"
+            onClick={async () => {
+              await signOut();
+              navigate("/auth", { replace: true });
+            }}
+            className="w-full h-10 rounded-xl border border-line hover:bg-surface-subtle text-xs font-bold text-ink"
+          >
+            Sign Out &amp; Switch to Merchant Account
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const ProtectedStudioLayout: React.FC = () => {
-  const { loading, isAuthenticated } = useMerchant();
+  const { loading, isAuthenticated, scopeBlocked } = useMerchant();
   const location = useLocation();
   const navigate = useNavigate();
 
   if (loading) return <StudioSplash />;
+  if (scopeBlocked) return <ScopeSeparatedScreen />;
   if (!isAuthenticated) return <Navigate to="/auth" replace />;
 
   return (
@@ -56,8 +97,9 @@ const ProtectedStudioLayout: React.FC = () => {
 };
 
 const RootEntry: React.FC = () => {
-  const { loading, isAuthenticated } = useMerchant();
+  const { loading, isAuthenticated, scopeBlocked } = useMerchant();
   if (loading) return <StudioSplash />;
+  if (scopeBlocked) return <ScopeSeparatedScreen />;
   if (isAuthenticated) return <Navigate to="/studio" replace />;
   return <LandingGatewayPage />;
 };
